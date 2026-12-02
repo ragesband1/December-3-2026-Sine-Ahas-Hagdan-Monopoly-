@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="fil"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Sine-Ahas-Hagdan Monopoly</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:#0b1a14;color:#f4efe1;font-family:system-ui,sans-serif}
+.cell{position:relative;aspect-ratio:1;font-size:clamp(5px,1.4vw,10px);overflow:hidden;border:2px solid #1f3a2e;background:#12281f;line-height:1.1;padding:1px}
+.cell b{color:#fbbf24}.tok{width:clamp(6px,1.6vw,14px);height:clamp(6px,1.6vw,14px);border-radius:50%;border:1px solid #fff;display:inline-block}
+.snake{background:#3b1414}.ladder{background:#14342a}.chance{background:#2a2a10}.chest{background:#1e1a33}
+.btn{padding:.5rem 1rem;border-radius:.5rem;font-weight:700;background:#dc2626;color:#fff}.btn:disabled{opacity:.35}
+.btn.g{background:#15803d}.btn.y{background:#ca8a04}
+</style></head>
+<body>
+<nav class="bg-red-800 sticky top-0 z-20 shadow">
+ <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between">
+  <span class="font-extrabold text-lg">🎬 Sine-Ahas-Hagdan 🎄</span>
+  <button id="burger" class="md:hidden btn y" aria-label="menu">☰</button>
+  <div id="menu" class="hidden md:flex gap-2 flex-col md:flex-row absolute md:static top-full left-0 right-0 bg-red-800 p-3 md:p-0">
+   <button class="btn y" id="bSnd">🔊 Sound: ON</button>
+   <button class="btn y" id="bVoice">🗣️ Voice: ON</button>
+   <button class="btn" id="bEnd">🏁 Tapusin ang Laro</button>
+   <button class="btn g" onclick="location.reload()">🔄 Bagong Laro</button>
+  </div></div></nav>
+
+<div id="setup" class="max-w-md mx-auto p-4 mt-6 bg-[#12281f] rounded-xl">
+ <h1 class="text-2xl font-extrabold mb-1">Original Reality Quest Game</h1>
+ <p class="text-sm opacity-80 mb-3">Monopoly + Snakes & Ladders. Ahas = malas at bawas pera. Hagdan = Merry Christmas, Aguinaldo! Pinakamayaman ang panalo.</p>
+ <label class="block mb-2">Ilang players (2–10)? <input id="np" type="number" min="2" max="10" value="3" class="text-black rounded px-2 w-20"></label>
+ <div id="names" class="grid grid-cols-2 gap-2 mb-3"></div>
+ <button id="go" class="btn g w-full">▶ Simulan</button>
+</div>
+
+<div id="game" class="hidden max-w-6xl mx-auto p-2 grid gap-3 lg:grid-cols-[minmax(0,640px)_1fr]">
+ <div id="board" class="grid grid-cols-10 gap-0 w-full"></div>
+ <div class="space-y-3">
+  <div id="players" class="grid grid-cols-2 gap-2 text-sm"></div>
+  <div class="bg-[#12281f] rounded-xl p-3">
+   <div id="turn" class="font-bold mb-2"></div>
+   <div class="flex gap-2 flex-wrap items-center">
+    <button id="roll" class="btn">🎲 Roll</button><span id="die" class="text-4xl">🎲</span>
+    <button id="end" class="btn g" disabled>Susunod ➜</button></div>
+   <div id="act" class="mt-2 flex gap-2 flex-wrap"></div>
+  </div>
+  <div id="log" class="bg-black/40 rounded-xl p-3 text-sm h-48 overflow-y-auto"></div>
+ </div>
+</div>
+<div id="over" class="hidden fixed inset-0 bg-black/80 z-30 flex items-center justify-center p-4"><div class="bg-[#12281f] p-6 rounded-xl text-center max-w-sm"><div id="ovt" class="text-lg font-bold"></div><button class="btn g mt-4" onclick="location.reload()">Laro ulit</button></div></div>
+
+<script>
+const MOV=["Superman","Thunderbolts*","The Fantastic Four: First Steps","Jurassic World Rebirth","Mission: Impossible – The Final Reckoning","F1","Final Destination: Bloodlines","A Minecraft Movie","Lilo & Stitch","How to Train Your Dragon","Zootopia 2","Avatar: Fire and Ash","Demon Slayer: Infinity Castle","Sinners","Mickey 17","Elio","The Conjuring: Last Rites","28 Years Later","Wicked: For Good","Captain America: Brave New World","Tron: Ares","Chainsaw Man: Reze Arc","Ballerina","M3GAN 2.0","Freakier Friday","The Naked Gun","Five Nights at Freddy's 2","The Bad Guys 2","Snow White","Paddington in Peru","Dog Man","The Monkey","Until Dawn","Karate Kid: Legends","Bugonia","Hamnet","The Smashing Machine","Sonic the Hedgehog 3","Wolf Man","A Real Pain","Anora","Flight Risk","Wicked","Interstellar","Call Me Mother","Meet, Greet & Bye","My Love Will Make You Disappear","Shake, Rattle & Roll: Evil Origins","Quezon","Rekonek","Unmarry"];
+const SN={98:40,93:73,87:24,64:60,62:19,54:34,17:7},LD={2:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:94};
+const COL=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316','#ec4899','#14b8a6','#94a3b8','#84cc16'];
+const CARDS=[["Libreng popcorn at soda!",p=>+300],["Nasira ang 3D glasses mo.",p=>-250],["Humakot ng pera ang pelikula mo!",p=>+800],["Nahuli ka sa pirated DVD. Multa!",p=>-600],["Nag-viral ang review mo!",p=>+500],["Premiere night ticket tax.",p=>-Math.round(p.cash*.1)],["Ghost's gift: 10% aguinaldo!",p=>Math.round(p.cash*.1)],["Nakatulog ka sa sinehan, nawala wallet.",p=>-400]];
+const $=id=>document.getElementById(id);
+let snd=true,voice=true,AC,S,T=0,rolled=false,over=false;
+const kind=n=>SN[n]?'snake':LD[n]?'ladder':n==100?'fin':n==1?'start':n%11==5?'chance':n%11==8?'chest':'movie';
+const title=n=>MOV[n%MOV.length],price=n=>200+n*20,fmt=v=>'₱'+Math.round(v).toLocaleString();
+function tone(f,d,t='sine',w=0,v=.12,f2){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=t;const s=AC.currentTime+w;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const SFX={dice:()=>[0,1,2,3,4,5].forEach(i=>tone(200+i*40,.06,'square',i*.07)),buy:()=>[523,659,784].forEach((f,i)=>tone(f,.15,'triangle',i*.1)),snake:()=>tone(500,.8,'sawtooth',0,.15,60),ladder:()=>[392,494,587,784,988].forEach((f,i)=>tone(f,.15,'triangle',i*.09)),cash:()=>{tone(1200,.1,'square',0,.08);tone(1600,.2,'square',.1,.08)},bad:()=>tone(220,.4,'sawtooth',0,.12,110),bell:()=>[880,1108,1318].forEach((f,i)=>tone(f,.4,'sine',i*.15))};
+const sfx=k=>snd&&SFX[k]();
+function say(t){if(!voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),vs=speechSynthesis.getVoices(),v=vs.find(x=>/en-GB/i.test(x.lang)&&/male|daniel|george/i.test(x.name))||vs.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;u.pitch=.5;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function log(m,v){const d=document.createElement('div');d.textContent='• '+m;$('log').prepend(d);if(v)say(v)}
+const cur=()=>S.pl[T];
+// setup
+function names(){const n=Math.min(10,Math.max(2,+$('np').value||2));$('names').innerHTML='';for(let i=0;i<n;i++)$('names').insertAdjacentHTML('beforeend',`<input class="text-black rounded px-2 py-1" style="border-left:8px solid ${COL[i]}" value="Ebenezer ${i+1}">`)}
+$('np').oninput=names;names();
+$('burger').onclick=()=>$('menu').classList.toggle('hidden');
+$('bSnd').onclick=e=>{snd=!snd;e.target.textContent='🔊 Sound: '+(snd?'ON':'OFF')};
+$('bVoice').onclick=e=>{voice=!voice;if(!voice)speechSynthesis.cancel();e.target.textContent='🗣️ Voice: '+(voice?'ON':'OFF')};
+$('go').onclick=()=>{const ins=[...$('names').querySelectorAll('input')];S={pl:ins.map((x,i)=>({name:x.value||'Ebenezer '+(i+1),col:COL[i],cash:15000,pos:0,out:false})),pr:{}};$('setup').classList.add('hidden');$('game').classList.remove('hidden');sfx('bell');log('Nagsimula ang laro!',`Ho ho ho! I am the Ghost of Christmas Present! Welcome, ${S.pl.map(p=>p.name).join(', ')}. Let us see if your hearts are as rich as your pockets!`);render()};
+// render
+function pos2n(r,c){const rb=9-r;return rb%2==0?rb*10+c+1:rb*10+10-c}
+function render(){let h='';for(let r=0;r<10;r++)for(let c=0;c<10;c++){const n=pos2n(r,c),k=kind(n),o=S.pr[n],ic=k=='snake'?`🐍→${SN[n]}`:k=='ladder'?`🪜→${LD[n]}`:k=='chance'?'❓CHANCE':k=='chest'?'🎁CHEST':k=='fin'?'🏁FINISH':k=='start'?'🚀START':title(n);
+const hs=o?(o.h>=5?'🏨':'🏠'.repeat(o.h)):'';const toks=S.pl.filter(p=>!p.out&&Math.max(p.pos,1)==n).map(p=>`<span class="tok" style="background:${p.col}"></span>`).join('');
+h+=`<div class="cell ${k}" style="${o?'border-color:'+S.pl[o.o].col:''}"><span class="opacity-60">${n}</span> <b>${k=='movie'?fmt(price(n)):''}</b><div>${ic}</div><div>${hs}</div><div class="absolute bottom-0 left-0 flex flex-wrap">${toks}</div></div>`}
+$('board').innerHTML=h;
+$('players').innerHTML=S.pl.map((p,i)=>`<div class="rounded-lg p-2 ${i==T?'ring-2 ring-yellow-400':''}" style="background:${p.col}33;${p.out?'opacity:.4;text-decoration:line-through':''}"><b>${p.name}</b><br>${fmt(p.cash)}</div>`).join('');
+$('turn').textContent='Turn: '+cur().name;$('roll').disabled=rolled||over;$('end').disabled=!rolled||over}
+// logic
+const pay=(p,a,to)=>{p.cash-=a;if(to)to.cash+=a};
+function bankrupt(p){if(p.cash>0||p.out)return;p.out=true;Object.keys(S.pr).forEach(k=>{if(S.pl[S.pr[k].o]===p)delete S.pr[k]});log(p.name+' ay UBOS PERA! Talo!',`${p.name}, you are bankrupt. Bah, humbug!`);sfx('bad');if(S.pl.filter(x=>!x.out).length==1)finish()}
+$('roll').onclick=()=>{if(rolled||over)return;rolled=true;sfx('dice');const p=cur();let r=1+Math.floor(Math.random()*6);$('die').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][r-1];
+setTimeout(()=>{p.pos+=r;let msg=p.name+' rolled '+r;if(p.pos>100){p.pos-=100;p.cash+=2000;msg+=' — nag-ikot! +₱2,000';sfx('cash')}else if(p.pos==100){p.cash+=3000;msg+=' — FINISH LINE 100! +₱3,000';p.pos=0;sfx('bell')}log(msg);land(p);render()},500)};
+function land(p){const n=Math.max(p.pos,1),k=kind(n),act=$('act');act.innerHTML='';
+if(k=='snake'){const to=SN[n],pc=n-to>=30?.5:.2,l=Math.round(p.cash*pc);pay(p,l);p.pos=to;sfx('snake');log(`🐍 Ahas! ${p.name} bumaba ${n}→${to}, -${pc*100}% (${fmt(l)})`,`Hissss! A serpent, ${p.name}! You lose ${pc*100} percent of your fortune!`);bankrupt(p)}
+else if(k=='ladder'){const to=LD[n],pc=to-n>=30?.5:.2,g=Math.round(p.cash*pc);p.cash+=g;p.pos=to;sfx('ladder');log(`🪜 Merry Christmas, Aguinaldo! ${p.name} umakyat ${n}→${to}, +${pc*100}% (${fmt(g)})`,`Merry Christmas, ${p.name}! A ladder to heaven! Aguinaldo, ${pc*100} percent!`)}
+else if(k=='chance'||k=='chest'){const c=CARDS[Math.floor(Math.random()*CARDS.length)],v=c[1](p);p.cash+=v;sfx(v>=0?'cash':'bad');log(`${k=='chance'?'❓Chance':'🎁Community Chest'}: ${c[0]} (${v>=0?'+':''}${fmt(v)})`,`${p.name}. ${c[0]}`);bankrupt(p)}
+else if(k=='movie'){const o=S.pr[n],pr=price(n);
+ if(!o){if(p.cash>pr){const b=document.createElement('button');b.className='btn g';b.textContent=`Bilhin "${title(n)}" ${fmt(pr)}`;b.onclick=()=>{pay(p,pr);S.pr[n]={o:T,h:0};sfx('buy');log(`${p.name} bumili ng ${title(n)}`,`A fine purchase, ${p.name}!`);act.innerHTML='';render()};act.append(b)}}
+ else if(S.pl[o.o]===p){const bc=Math.round(pr*.5);if(o.h<5&&p.cash>bc){const b=document.createElement('button');b.className='btn y';b.textContent=o.h<4?`Magtayo ng bahay ${fmt(bc)}`:`Magtayo ng HOTEL ${fmt(bc)}`;b.onclick=()=>{pay(p,bc);o.h++;sfx('buy');log(`${p.name} nagtayo sa ${title(n)} (${o.h>=5?'hotel':o.h+' bahay'})`);act.innerHTML='';render()};act.append(b)}}
+ else{const rent=Math.round(pr*.1*(1+o.h*1.5));pay(p,rent,S.pl[o.o]);sfx('bad');log(`${p.name} nagbayad ng renta ${fmt(rent)} kay ${S.pl[o.o].name} (${title(n)})`,`${p.name}, rent is due to ${S.pl[o.o].name}. Pay up!`);bankrupt(p)}}
+else if(k=='fin')log('Finish!')}
+$('end').onclick=()=>{if(over)return;$('act').innerHTML='';let i=0;do{T=(T+1)%S.pl.length;i++}while(cur().out&&i<20);rolled=false;log(`Turn ni ${cur().name}`,`${cur().name}, Ebenezer, it is your turn. Roll the dice!`);render()};
+function finish(){over=true;const w=[...S.pl].sort((a,b)=>b.cash-a.cash)[0];$('ovt').innerHTML=`🏆 PANALO: ${w.name}<br>${fmt(w.cash)}<br><small>${[...S.pl].sort((a,b)=>b.cash-a.cash).map(p=>p.name+' '+fmt(p.cash)).join('<br>')}</small>`;$('over').classList.remove('hidden');sfx('bell');say(`${w.name} wins with ${w.cash} pesos! God bless us, every one!`);render()}
+$('bEnd').onclick=()=>{if(S&&!over)finish()};
+</script></body></html>
